@@ -1,0 +1,199 @@
+---
+import Base from '../layouts/Base.astro';
+import Email from '../components/Email.astro';
+import Terminal from '../components/Terminal.astro';
+import { person, projects, experience, papers } from '../data/site';
+---
+
+<Base>
+  <div class="wrap">
+    <!-- Intro -->
+    <section class="hero">
+      <img class="photo" src="/img/headshot-240.webp" srcset="/img/headshot-240.webp 240w, /img/headshot.webp 480w" sizes="120px" width="120" height="120" alt="Sujit Daniel" />
+      <p class="roles">{person.roles.join(' · ')}</p>
+      <p>{person.intro}</p>
+      <p>{person.intro2}</p>
+      <p class="links">
+        <Email label="Email" /> · {person.links.map((l) => (<><a href={l.href} rel="me">{l.label}</a> · </>))}
+        <a href="/cv">CV</a>
+      </p>
+    </section>
+
+    <!-- Projects -->
+    <section id="work" class="sec" aria-labelledby="h-work">
+      <h2 class="sec-title" id="h-work">Things I've built</h2>
+      <ul class="list">
+        {
+          projects.map((p) => (
+            <li>
+              <div class="head">
+                <h3>{p.title}</h3>
+                <span class="meta">
+                  {p.badge ? `${p.badge}, ` : ''}
+                  {p.dates}
+                </span>
+              </div>
+              <p>
+                {p.points[0]} {p.result}.
+                {p.link && (
+                  <>
+                    {' '}
+                    <a href={p.link.href}>{p.link.label}</a>
+                  </>
+                )}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- Papers -->
+    <section id="papers" class="sec" aria-labelledby="h-papers">
+      <h2 class="sec-title" id="h-papers">Papers</h2>
+      <ul class="list">
+        {
+          papers.map((p) => (
+            <li>
+              <div class="head">
+                <h3>{p.href ? <a href={p.href}>{p.title}</a> : p.title}</h3>
+                <span class="meta">{p.year}</span>
+              </div>
+              <p>
+                {p.authors} · <em>{p.venue}</em>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- Experience -->
+    <section id="experience" class="sec" aria-labelledby="h-exp">
+      <h2 class="sec-title" id="h-exp">Experience</h2>
+      <ul class="list">
+        {
+          experience.map((j) => (
+            <li>
+              <div class="head">
+                <h3>{j.role}</h3>
+                <span class="meta">{j.dates}</span>
+              </div>
+              <div class="head sub">
+                <span class="org">{j.org}</span>
+                <span class="meta">{j.where}</span>
+              </div>
+              {j.note && <p>{j.note}</p>}
+              {j.points && (
+                <ul class="pts">
+                  {j.points.map((pt) => (
+                    <li>{pt}</li>
+                  ))}
+                </ul>
+              )}
+              {j.next && (
+                <p class="next">
+                  <span>Up next:</span> {j.next}
+                </p>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <Terminal />
+  </div>
+</Base>
+
+<style>
+  .hero {
+    padding: 48px 0 0;
+    display: flow-root;
+  }
+  .photo {
+    float: right;
+    width: 120px;
+    height: 120px;
+    margin: 6px 0 16px 28px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: var(--soft-line);
+  }
+  .roles {
+    font-style: italic;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+  .links {
+    margin-top: 22px;
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .list li {
+    margin-bottom: 30px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  h3 {
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+  }
+  .meta {
+    flex: none;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .list p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .list h3 a {
+    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .head.sub {
+    margin-bottom: 4px;
+  }
+  .org {
+    font-style: italic;
+  }
+  .list .pts {
+    margin: 4px 0 0;
+    padding-left: 20px;
+    color: var(--muted);
+  }
+  .list p.next {
+    margin-top: 8px;
+  }
+  .next span {
+    color: var(--ink);
+    font-style: italic;
+  }
+  .list .pts li {
+    margin: 2px 0;
+  }
+
+  @media (max-width: 560px) {
+    .photo {
+      width: 88px;
+      height: 88px;
+      margin-left: 18px;
+      font-size: 24px;
+    }
+    .head {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+</style>

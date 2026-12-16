@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro';
+import { person, papers, projects, experience, skills } from '../data/site';
+---
+
+<Base title={`CV · ${person.name}`} description="Curriculum vitae of Sujit Daniel, ML engineer and researcher.">
+  <div class="wrap cv">
+    <header class="cv-head">
+      
+      <h1>{person.name}</h1>
+      <p class="muted">{person.roles.join(' · ')} · {person.location}</p>
+      <p class="dlp"><a href="/Sujit-Daniel-CV.pdf" download>Download PDF</a></p>
+    </header>
+
+    <section class="cvsec">
+      <h2 class="sec-title">Experience</h2>
+      {
+        experience
+          .filter((j) => !j.role.startsWith('B.S.'))
+          .map((j) => (
+            <div class="row">
+              <div class="row-head">
+                <strong>{j.role}</strong>
+                <span class="mono muted">{j.dates}</span>
+              </div>
+              <div class="row-head muted"><em>{j.org}</em><em>{j.where}</em></div>
+              {j.note && <p>{j.note}</p>}
+              {j.points && <ul>{j.points.map((pt) => <li>{pt}</li>)}</ul>}
+              {j.next && <p><em>Up next:</em> {j.next}</p>}
+            </div>
+          ))
+      }
+    </section>
+
+    <section class="cvsec">
+      <h2 class="sec-title">Papers</h2>
+      {
+        papers.map((p) => (
+          <div class="row">
+            <p>
+              {p.authors}. “{p.href ? <a href={p.href}>{p.title}</a> : p.title}.” <em>{p.venue}, {p.year}.</em>
+            </p>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cvsec">
+      <h2 class="sec-title">Projects</h2>
+      {
+        projects.map((p) => (
+          <div class="row">
+            <div class="row-head">
+              <strong>{p.title}</strong>
+              <span class="mono muted">{p.dates}</span>
+            </div>
+            <p>{p.result}. {p.stack.join(', ')}.</p>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="cvsec">
+      <h2 class="sec-title">Education</h2>
+      {
+        experience
+          .filter((j) => j.role.startsWith('B.S.'))
+          .map((j) => (
+            <div class="row">
+              <div class="row-head">
+                <strong>{j.org}</strong>
+                <span class="mono muted">{j.dates}</span>
+              </div>
+              <div class="muted">{j.role}</div>
+              <p>{j.note}</p>
+            </div>
+          ))
+      }
+    </section>
+
+    <section class="cvsec">
+      <h2 class="sec-title">Skills</h2>
+      {skills.map((s) => <p><span class="mono acc">{s.group}</span> {s.items.join(', ')}</p>)}
+    </section>
+  </div>
+</Base>
+
+<style>
+  .cv-head {
+    padding: 56px 0 8px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  .dlp {
+    margin-top: 20px;
+  }
+  .cvsec {
+    margin-top: 44px;
+  }
+  .row {
+    margin-bottom: 16px;
+  }
+  .row p {
+    margin: 2px 0 0;
+    font-size: 16px;
+  }
+  .row-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .row-head .mono {
+    font-size: 12px;
+    padding-top: 4px;
+  }
+  .acc {
+    font-weight: 700;
+    margin-right: 8px;
+  }
+  @media print {
+    :global(.top),
+    :global(.foot),
+    .dl {
+      display: none;
+    }
+  }
+</style>

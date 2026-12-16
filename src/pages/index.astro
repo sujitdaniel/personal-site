@@ -2,198 +2,149 @@
 import Base from '../layouts/Base.astro';
 import Email from '../components/Email.astro';
 import Terminal from '../components/Terminal.astro';
-import { person, projects, experience, papers } from '../data/site';
+import { person, projects, experience, slug } from '../data/site';
+
+const jobs = experience.filter((j) => !j.role.startsWith('B.S.'));
+const gh = person.links.find((l) => l.label === 'GitHub')!.href;
+const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 ---
 
-<Base>
-  <div class="wrap">
-    <!-- Intro -->
-    <section class="hero">
-      <img class="photo" src="/img/headshot-240.webp" srcset="/img/headshot-240.webp 240w, /img/headshot.webp 480w" sizes="120px" width="120" height="120" alt="Sujit Daniel" />
-      <p class="roles">{person.roles.join(' · ')}</p>
+<Base bare>
+  <div class="wrap home">
+    <header class="intro">
+      <img class="photo" src="/img/headshot-240.webp" srcset="/img/headshot-240.webp 240w, /img/headshot.webp 480w" sizes="108px" width="108" height="108" alt="Sujit Daniel" />
+      <h1>{person.name}</h1>
+      <p>{person.tagline}</p>
       <p>{person.intro}</p>
       <p>{person.intro2}</p>
-      <p class="links">
-        <Email label="Email" /> · {person.links.map((l) => (<><a href={l.href} rel="me">{l.label}</a> · </>))}
-        <a href="/cv">CV</a>
-      </p>
-    </section>
+    </header>
 
-    <!-- Projects -->
-    <section id="work" class="sec" aria-labelledby="h-work">
+    <section id="work" aria-labelledby="h-work">
       <h2 class="sec-title" id="h-work">Things I've built</h2>
-      <ul class="list">
+      <ul class="rows">
         {
           projects.map((p) => (
             <li>
-              <div class="head">
-                <h3>{p.title}</h3>
-                <span class="meta">
-                  {p.badge ? `${p.badge}, ` : ''}
-                  {p.dates}
-                </span>
-              </div>
-              <p>
-                {p.points[0]} {p.result}.
-                {p.link && (
-                  <>
-                    {' '}
-                    <a href={p.link.href}>{p.link.label}</a>
-                  </>
-                )}
-              </p>
+              <a href={p.link?.href ?? `/cv#${slug(p.title)}`}>{p.title}</a>
+              <em>{[p.badge, p.dates].filter(Boolean).join(', ')}</em>
             </li>
           ))
         }
       </ul>
+      <p class="more"><a href="/cv#projects">Details on my CV →</a></p>
     </section>
 
-    <!-- Papers -->
-    <section id="papers" class="sec" aria-labelledby="h-papers">
-      <h2 class="sec-title" id="h-papers">Papers</h2>
-      <ul class="list">
-        {
-          papers.map((p) => (
-            <li>
-              <div class="head">
-                <h3>{p.href ? <a href={p.href}>{p.title}</a> : p.title}</h3>
-                <span class="meta">{p.year}</span>
-              </div>
-              <p>
-                {p.authors} · <em>{p.venue}</em>
-              </p>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <!-- Experience -->
-    <section id="experience" class="sec" aria-labelledby="h-exp">
+    <section id="experience" aria-labelledby="h-exp">
       <h2 class="sec-title" id="h-exp">Experience</h2>
-      <ul class="list">
+      <ul class="rows">
         {
-          experience.map((j) => (
+          jobs.map((j) => (
             <li>
-              <div class="head">
-                <h3>{j.role}</h3>
-                <span class="meta">{j.dates}</span>
-              </div>
-              <div class="head sub">
-                <span class="org">{j.org}</span>
-                <span class="meta">{j.where}</span>
-              </div>
-              {j.note && <p>{j.note}</p>}
-              {j.points && (
-                <ul class="pts">
-                  {j.points.map((pt) => (
-                    <li>{pt}</li>
-                  ))}
-                </ul>
-              )}
-              {j.next && (
-                <p class="next">
-                  <span>Up next:</span> {j.next}
-                </p>
-              )}
+              <span>
+                {j.role}, <span class="muted">{j.org}</span>
+              </span>
+              <em>{j.dates}</em>
             </li>
           ))
         }
       </ul>
     </section>
+
+    <p class="links">
+      <Email label="Email" /><span aria-hidden="true">·</span><a href={li} rel="me">LinkedIn</a><span aria-hidden="true">·</span><a href={gh} rel="me">GitHub</a><span aria-hidden="true">·</span><a href="/cv">CV</a>
+    </p>
 
     <Terminal />
   </div>
 </Base>
 
 <style>
-  .hero {
-    padding: 48px 0 0;
+  .home {
+    padding-top: 92px;
+  }
+  .intro {
     display: flow-root;
+    margin-bottom: 40px;
   }
   .photo {
     float: right;
-    width: 120px;
-    height: 120px;
-    margin: 6px 0 16px 28px;
-    border-radius: 10px;
+    width: 108px;
+    height: 108px;
+    margin: 0 0 16px 40px;
     object-fit: cover;
     background: var(--soft-line);
   }
-  .roles {
-    font-style: italic;
-    color: var(--muted);
-    margin-bottom: 18px;
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    margin: 0 0 16px;
   }
-  .links {
-    margin-top: 22px;
+  .intro p {
+    margin: 0 0 18px;
   }
-
-  .list {
+  section {
+    margin-bottom: 36px;
+  }
+  .rows {
     list-style: none;
     margin: 0;
     padding: 0;
   }
-  .list li {
-    margin-bottom: 30px;
-  }
-  .head {
+  .rows li {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 16px;
+    gap: 24px;
+    padding: 4px 0;
   }
-  h3 {
-    font-size: 20px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    margin: 0 0 4px;
-  }
-  .meta {
+  .rows em {
     flex: none;
     font-style: italic;
-    color: var(--muted);
-    font-size: 16px;
+    text-align: right;
   }
-  .list p {
-    margin: 0;
-    color: var(--muted);
-  }
-  .list h3 a {
-    text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  }
-  .head.sub {
-    margin-bottom: 4px;
-  }
-  .org {
+  .more {
+    margin: 14px 0 0;
     font-style: italic;
   }
-  .list .pts {
-    margin: 4px 0 0;
-    padding-left: 20px;
+  .more a {
+    text-decoration: none;
+  }
+  .more a:hover {
+    text-decoration: underline;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 48px 0 0;
+    font-size: 19px;
+  }
+  .links span {
     color: var(--muted);
-  }
-  .list p.next {
-    margin-top: 8px;
-  }
-  .next span {
-    color: var(--ink);
-    font-style: italic;
-  }
-  .list .pts li {
-    margin: 2px 0;
+    font-size: 14px;
+    align-self: center;
   }
 
-  @media (max-width: 560px) {
-    .photo {
-      width: 88px;
-      height: 88px;
-      margin-left: 18px;
-      font-size: 24px;
+  @media (max-width: 600px) {
+    .home {
+      padding-top: 48px;
     }
-    .head {
+    .photo {
+      width: 84px;
+      height: 84px;
+      margin-left: 20px;
+    }
+    .rows li {
       flex-direction: column;
       gap: 0;
+      padding: 6px 0;
+    }
+    .rows em {
+      text-align: left;
+      color: var(--muted);
+      font-size: 16px;
     }
   }
 </style>

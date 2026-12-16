@@ -4,7 +4,7 @@ import { person, projects, experience } from '../data/site';
 
 const answers: Record<string, string> = {
   help: 'try: about · projects · research · experience · stack · contact · cv · clear',
-  about: `${person.name}. ${person.intro}`,
+  about: `${person.name}. ${person.tagline} ${person.intro}`,
   projects: projects.map((p) => `• ${p.title}: ${p.result}`).join('\n'),
   research:
     '3D networks that segment white matter hyperintensities on brain MRI at the UArizona College of Medicine: 0.883 Dice against expert annotations.',
@@ -19,7 +19,7 @@ const answers: Record<string, string> = {
   <div class="out mono" aria-live="polite"></div>
   <form class="line mono" autocomplete="off">
     <label for="term-in">&gt;</label>
-    <input id="term-in" type="text" spellcheck="false" placeholder="type help to look around" />
+    <input id="term-in" type="text" spellcheck="false" placeholder="ask me something. type help to look around" />
   </form>
   <script type="application/json" class="term-data" set:html={JSON.stringify(answers)} />
 </section>

@@ -1,26 +1,16 @@
-@import '@fontsource-variable/newsreader';
-@import '@fontsource-variable/newsreader/wght-italic.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 
-/* Dark by default (like mhrezaei.com), light mode on the toggle (like benjdd.com). */
+/* Pure black page with white text, like mhrezaei.com. */
 :root {
-  --bg: #1c1c1b;
-  --ink: rgba(230, 228, 222, 0.9);
-  --muted: rgba(230, 228, 222, 0.6);
-  --soft-line: rgba(230, 228, 222, 0.14);
+  --bg: #000;
+  --ink: rgba(255, 255, 255, 0.94);
+  --muted: rgba(255, 255, 255, 0.6);
+  --soft-line: rgba(255, 255, 255, 0.16);
 
-  --sans: 'Newsreader Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --col: 700px;
+  --col: 712px;
   color-scheme: dark;
-}
-
-:root[data-theme='light'] {
-  --bg: #ecebe6;
-  --ink: rgba(28, 28, 27, 0.92);
-  --muted: rgba(28, 28, 27, 0.62);
-  --soft-line: rgba(20, 20, 20, 0.14);
-  color-scheme: light;
 }
 
 *,
@@ -40,8 +30,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 18px/1.56 var(--sans);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  font: 400 18px/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
@@ -70,7 +59,7 @@ a {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor 80%, transparent);
   transition: text-decoration-color 0.15s ease;
 }
 
@@ -92,12 +81,11 @@ a:hover {
 }
 
 h2.sec-title {
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin: 0 0 22px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  margin: 0 0 14px;
 }
 
 .sec {

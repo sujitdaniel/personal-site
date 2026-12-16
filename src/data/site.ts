@@ -3,8 +3,10 @@
 export const person = {
   name: 'Sujit Daniel',
   roles: ['Machine Learning Engineer'],
+  // First line under the name on the home page.
+  tagline: 'I am a Machine Learning Engineer at the University of Arizona College of Medicine.',
   intro:
-    "I'm a machine learning engineer at the University of Arizona College of Medicine, where I train deep learning models on medical imaging and run statistical analyses on clinical data.",
+    "I train deep learning models on medical imaging, run statistical analyses on clinical data, and post-train large language models on clinical text with SFT, DPO and GRPO.",
   intro2:
     'I have also built LLM agents, computer vision for a NASA-funded project at Steward Observatory, a compiler in MLIR, and product code at a startup. B.S. in Computer Science, minor in Mathematics, UArizona 2026.',
   location: 'Tucson, Arizona',
@@ -205,3 +207,10 @@ export const skills: { group: string; items: string[] }[] = [
   { group: 'Data', items: ['Python', 'R', 'SQL', 'pandas', 'NumPy', 'SimpleITK', '3D Slicer', 'statistics'] },
   { group: 'Systems', items: ['C++', 'CUDA', 'Slurm', 'Linux', 'Docker', 'AWS', 'PostgreSQL', 'FastAPI'] },
 ];
+
+/** Turns a title into an anchor id, e.g. "NYC 311 Escalation (iOS app)" → "nyc-311-escalation-ios-app". */
+export const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');

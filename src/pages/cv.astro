@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { person, papers, projects, experience, skills } from '../data/site';
+import { person, papers, projects, experience, skills, slug } from '../data/site';
 ---
 
 <Base title={`CV · ${person.name}`} description="Curriculum vitae of Sujit Daniel, ML engineer and researcher.">
@@ -45,16 +45,16 @@ import { person, papers, projects, experience, skills } from '../data/site';
       }
     </section>
 
-    <section class="cvsec">
+    <section class="cvsec" id="projects">
       <h2 class="sec-title">Projects</h2>
       {
         projects.map((p) => (
-          <div class="row">
+          <div class="row" id={slug(p.title)}>
             <div class="row-head">
               <strong>{p.title}</strong>
               <span class="mono muted">{p.dates}</span>
             </div>
-            <p>{p.result}. {p.stack.join(', ')}.</p>
+            <p>{p.points[0]} {p.result}. {p.stack.join(', ')}.{p.link && <> <a href={p.link.href}>{p.link.label}</a></>}</p>
           </div>
         ))
       }

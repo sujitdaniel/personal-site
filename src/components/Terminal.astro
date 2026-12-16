@@ -1,0 +1,108 @@
+---
+// A tiny terminal that answers a few commands locally. No server, no AI calls.
+import { person, projects, experience } from '../data/site';
+
+const answers: Record<string, string> = {
+  help: 'try: about · projects · research · experience · stack · contact · cv · clear',
+  about: `${person.name}. ${person.intro}`,
+  projects: projects.map((p) => `• ${p.title}: ${p.result}`).join('\n'),
+  research:
+    '3D networks that segment white matter hyperintensities on brain MRI at the UArizona College of Medicine: 0.883 Dice against expert annotations.',
+  experience: experience.map((j) => `• ${j.role}, ${j.org} (${j.dates})`).join('\n'),
+  stack: 'Python, R, C++, PyTorch, MONAI, nnU-Net, scikit-learn, CUDA, Slurm, FastAPI, pgvector, Docker.',
+  contact: 'email: use the "Email" link below · github.com/sujitdaniel · linkedin.com/in/sujitdaniel',
+  cv: 'opening /cv …',
+};
+---
+
+<section class="term" aria-label="Ask me something">
+  <div class="out mono" aria-live="polite"></div>
+  <form class="line mono" autocomplete="off">
+    <label for="term-in">&gt;</label>
+    <input id="term-in" type="text" spellcheck="false" placeholder="type help to look around" />
+  </form>
+  <script type="application/json" class="term-data" set:html={JSON.stringify(answers)} />
+</section>
+
+<script>
+  function initTerm() {
+    const root = document.querySelector<HTMLElement>('.term');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const data = JSON.parse(root.querySelector('.term-data')!.textContent || '{}') as Record<string, string>;
+    const out = root.querySelector<HTMLElement>('.out')!;
+    const input = root.querySelector<HTMLInputElement>('input')!;
+    const add = (text: string, cls: string) => {
+      const p = document.createElement('p');
+      p.className = cls;
+      p.textContent = text;
+      out.append(p);
+      while (out.children.length > 12) out.firstElementChild?.remove();
+    };
+    root.querySelector('form')!.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = input.value.trim();
+      input.value = '';
+      if (!raw) return;
+      const cmd = raw.toLowerCase().replace(/[^a-z ]/g, '').trim();
+      if (cmd === 'clear') {
+        out.replaceChildren();
+        return;
+      }
+      add('> ' + raw, 'q');
+      const key = Object.keys(data).find((k) => cmd === k || cmd.split(' ').includes(k));
+      if (key) {
+        add(data[key], 'a');
+        if (key === 'cv') setTimeout(() => (location.href = '/cv'), 500);
+      } else if (/^(hi|hello|hey)\b/.test(cmd)) {
+        add("hi! I'm Sujit's site. type help to see what I know.", 'a');
+      } else {
+        add(`I don't know "${raw}" yet. type help for the list.`, 'a');
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', initTerm);
+</script>
+
+<style>
+  .term {
+    margin-top: 64px;
+  }
+  .out p {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    white-space: pre-wrap;
+  }
+  .out :global(.q) {
+    color: var(--muted);
+  }
+  .out :global(.a) {
+    color: var(--ink);
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .line label {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  input {
+    flex: 1;
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    padding: 10px 0;
+    outline: none;
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  .line:focus-within {
+    box-shadow: 0 1px 0 var(--muted);
+  }
+</style>

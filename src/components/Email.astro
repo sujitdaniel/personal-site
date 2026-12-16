@@ -1,0 +1,19 @@
+---
+import { person } from '../data/site';
+const { label = 'Email', ...rest } = Astro.props as { label?: string; [k: string]: any };
+// Reversed so the plain address never appears in the HTML.
+const u = person.emailUser.split('').reverse().join('');
+const d = person.emailDomain.split('').reverse().join('');
+---
+
+<a class="email" href="#contact" data-u={u} data-d={d} {...rest}><slot>{label}</slot></a>
+
+<script>
+  function fix() {
+    document.querySelectorAll<HTMLAnchorElement>('a.email[data-u]').forEach((a) => {
+      const r = (s: string) => s.split('').reverse().join('');
+      a.href = 'mailto:' + r(a.dataset.u!) + '@' + r(a.dataset.d!);
+    });
+  }
+  document.addEventListener('astro:page-load', fix);
+</script>

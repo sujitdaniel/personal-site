@@ -1,0 +1,120 @@
+---
+import Email from './Email.astro';
+import { person } from '../data/site';
+
+const year = new Date().getFullYear();
+
+// Hand-drawn looking strokes for the background, generated once at build time.
+// A fixed seed keeps the pattern the same on every build.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const W = 1200;
+const H = 260;
+const strokes: string[] = [];
+for (let i = 0; i < 70; i++) {
+  const y = 40 + rnd() * (H - 40);
+  const x = rnd() * W - 100;
+  const len = 60 + rnd() * 320;
+  const segs = 3 + Math.floor(rnd() * 3);
+  let d = `M${x.toFixed(0)} ${y.toFixed(0)}`;
+  let cx = x;
+  let cy = y;
+  for (let s = 0; s < segs; s++) {
+    const nx = cx + len / segs;
+    const ny = cy + (rnd() - 0.5) * 10;
+    d += ` Q${((cx + nx) / 2).toFixed(0)} ${(cy + (rnd() - 0.5) * 12).toFixed(0)} ${nx.toFixed(0)} ${ny.toFixed(0)}`;
+    cx = nx;
+    cy = ny;
+  }
+  strokes.push(d);
+}
+const gh = person.links.find((l) => l.label === 'GitHub')!.href;
+const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
+---
+
+<footer class="foot">
+  <svg class="texture" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+    {strokes.map((d, i) => <path d={d} stroke-width={i % 4 === 0 ? 2.2 : 1.3} />)}
+  </svg>
+  <div class="inner">
+    <ul class="icons">
+      <li>
+        <a href={li} rel="me" aria-label="LinkedIn" title="LinkedIn">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1.5"></rect><path d="M8 10.5V17M8 7.2v.1M11.5 17v-6.5M11.5 13.2c0-1.6 1-2.7 2.5-2.7s2.4 1 2.4 2.7V17"></path></svg>
+        </a>
+      </li>
+      <li>
+        <Email label="" aria-label="Email" title="Email">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1"></rect><path d="M3.5 6.5 12 13l8.5-6.5"></path></svg>
+        </Email>
+      </li>
+      <li>
+        <a href={gh} rel="me" aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"></path></svg>
+        </a>
+      </li>
+      <li>
+        <a href="/Sujit-Daniel-CV.pdf" aria-label="CV (PDF)" title="CV (PDF)">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.8h8.5L19 7.3V21.2H6Z"></path><path d="M14 3v4.5h4.5M9 12h7M9 15h7M9 18h4.5"></path></svg>
+        </a>
+      </li>
+    </ul>
+    <p class="copy">© {year} {person.name} · {person.location} · built with Astro</p>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    position: relative;
+    margin-top: 96px;
+    color: var(--muted);
+    overflow: hidden;
+    padding: 64px 0 44px;
+  }
+  .texture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    opacity: 0.18;
+    pointer-events: none;
+  }
+  .inner {
+    position: relative;
+    max-width: calc(var(--col) + 48px);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+  .icons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 30px;
+    list-style: none;
+    margin: 0 0 22px;
+    padding: 0;
+  }
+  .icons :global(a) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+    text-decoration: none;
+    background: none;
+    transition: color 0.15s ease, transform 0.2s ease;
+  }
+  .icons :global(a:hover) {
+    color: var(--ink);
+    background: none;
+    transform: rotate(-6deg);
+  }
+  .copy {
+    margin: 0;
+    font-size: 15px;
+    text-align: center;
+  }
+</style>

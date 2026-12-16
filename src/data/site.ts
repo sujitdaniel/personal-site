@@ -166,9 +166,8 @@ export const experience: Job[] = [
       'Build GPU-accelerated training and inference pipelines on the Puma HPC cluster using CUDA and Slurm.',
       'Engineer preprocessing pipelines for multimodal MRI, longitudinal clinical data and biomedical research datasets.',
       'Perform statistical modeling, hypothesis testing and quantitative analysis of clinical datasets in Python and R.',
-      'Achieved 0.883 Dice in white matter hyperintensity segmentation against expert annotations.',
+      'Post-train large language models on clinical data with SFT, DPO and GRPO using custom reward models, with distributed training across GPUs, LLM-as-a-judge evaluation and efficient inference with vLLM.',
     ],
-    next: 'Post-training large language models on clinical data (SFT, DPO, GRPO with custom reward models), distributed training across GPUs, LLM-as-a-judge evaluation and efficient inference with vLLM.',
   },
   {
     role: 'AI Engineering Intern',

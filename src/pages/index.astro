@@ -2,9 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Email from '../components/Email.astro';
 import Terminal from '../components/Terminal.astro';
-import { person, projects, experience, slug } from '../data/site';
+import { person, projects, slug } from '../data/site';
 
-const jobs = experience.filter((j) => !j.role.startsWith('B.S.'));
 const gh = person.links.find((l) => l.label === 'GitHub')!.href;
 const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 ---
@@ -16,7 +15,6 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
       <h1>{person.name}</h1>
       <p>{person.tagline}</p>
       <p>{person.intro}</p>
-      <p>{person.intro2}</p>
     </header>
 
     <section id="work" aria-labelledby="h-work">
@@ -34,36 +32,28 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
       <p class="more"><a href="/work">More on each project →</a></p>
     </section>
 
-    <section id="experience" aria-labelledby="h-exp">
-      <h2 class="sec-title" id="h-exp">Experience</h2>
-      <ul class="rows">
-        {
-          jobs.map((j) => (
-            <li>
-              <span>
-                {j.role}, <span class="muted">{j.org}</span>
-              </span>
-              <em>{j.dates}</em>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
     <p class="links">
       <Email label="Email" /><span aria-hidden="true">·</span><a href={li} rel="me">LinkedIn</a><span aria-hidden="true">·</span><a href={gh} rel="me">GitHub</a><span aria-hidden="true">·</span><a href="/cv">CV</a>
     </p>
+    <Terminal />
   </div>
-  <Terminal slot="foot" />
 </Base>
 
 <style>
+  /* One screen on a laptop, like mhrezaei.com: the prompt sits at the bottom of the window. */
   .home {
-    padding-top: 56px;
+    padding-top: 28px;
+    min-height: calc(100svh - 74px);
+    display: flex;
+    flex-direction: column;
+  }
+  .home :global(.term) {
+    margin-top: auto;
+    padding: 28px 0 22px;
   }
   .intro {
     display: flow-root;
-    margin-bottom: 40px;
+    margin-bottom: 28px;
   }
   .photo {
     float: right;
@@ -78,13 +68,13 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.2;
-    margin: 0 0 16px;
+    margin: 0 0 12px;
   }
   .intro p {
-    margin: 0 0 18px;
+    margin: 0 0 14px;
   }
-  section {
-    margin-bottom: 36px;
+  .intro p:last-child {
+    margin-bottom: 0;
   }
   .rows {
     list-style: none;
@@ -96,7 +86,7 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
     justify-content: space-between;
     align-items: baseline;
     gap: 24px;
-    padding: 4px 0;
+    padding: 2px 0;
   }
   .rows em {
     flex: none;
@@ -104,7 +94,7 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
     text-align: right;
   }
   .more {
-    margin: 14px 0 0;
+    margin: 10px 0 0;
     font-style: italic;
   }
   .more a {
@@ -117,7 +107,7 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin: 48px 0 0;
+    margin: 24px 0 0;
     font-size: 19px;
   }
   .links span {
@@ -128,7 +118,8 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 
   @media (max-width: 600px) {
     .home {
-      padding-top: 32px;
+      padding-top: 28px;
+      min-height: 0;
     }
     .photo {
       width: 84px;

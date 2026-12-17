@@ -3,12 +3,12 @@
 export const person = {
   name: 'Sujit Daniel',
   roles: ['Machine Learning Engineer'],
-  // First line under the name on the home page.
-  tagline: 'I am a Machine Learning Engineer at the University of Arizona College of Medicine.',
+  // First paragraph under the name on the home page.
+  tagline:
+    'I am a Machine Learning Engineer at the University of Arizona College of Medicine, where I train deep learning models on medical imaging, analyze clinical data, and post-train large language models with SFT, DPO and GRPO.',
   intro:
-    "I train deep learning models on medical imaging, run statistical analyses on clinical data, and post-train large language models on clinical text with SFT, DPO and GRPO.",
-  intro2:
-    'I have also built LLM agents, computer vision for a NASA-funded project at Steward Observatory, a compiler in MLIR, and product code at a startup. B.S. in Computer Science, minor in Mathematics, UArizona 2026.',
+    'Before this I built computer vision for a NASA-funded project at Steward Observatory and LLM tools at a startup. B.S. in Computer Science and minor in Mathematics, University of Arizona, 2026.',
+  intro2: '',
   location: 'Tucson, Arizona',
   // Email is split so simple scrapers can't read it. It's put back together in the browser.
   emailUser: 'sujitdaniel823',

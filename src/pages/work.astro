@@ -1,0 +1,118 @@
+---
+import Base from '../layouts/Base.astro';
+import { person, projects, papers, slug } from '../data/site';
+---
+
+<Base title={`Work · ${person.name}`} description="Projects and papers by Sujit Daniel: medical imaging, LLM agents, computer vision, compilers and machine learning.">
+  <div class="wrap page">
+    <h1>Things I've built</h1>
+    <p class="lede muted">The longer version of the list on the home page: what each project does, what came out of it and what it runs on.</p>
+
+    <ul class="items">
+      {
+        projects.map((p) => (
+          <li id={slug(p.title)}>
+            <div class="head">
+              <h2>{p.title}</h2>
+              <em>{[p.badge, p.dates].filter(Boolean).join(', ')}</em>
+            </div>
+            <p class="kind muted">{p.kind}</p>
+            <ul class="pts">
+              {p.points.map((pt) => (
+                <li>{pt}</li>
+              ))}
+            </ul>
+            <p class="result">
+              <span class="muted">Result:</span> {p.result}.
+            </p>
+            <p class="stack mono muted">{p.stack.join(' · ')}</p>
+            {p.link && (
+              <p class="go">
+                <a href={p.link.href}>{p.link.label} →</a>
+              </p>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+
+    <section aria-labelledby="h-papers">
+      <h2 class="sec-title" id="h-papers">Papers</h2>
+      {
+        papers.map((p) => (
+          <p>
+            {p.authors}. “{p.href ? <a href={p.href}>{p.title}</a> : p.title}.” <em>{p.venue}, {p.year}.</em>
+          </p>
+        ))
+      }
+    </section>
+
+    <p class="back"><a href="/">← Back to the one-page version</a></p>
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding-top: 56px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    margin: 0 0 12px;
+  }
+  .lede {
+    margin-bottom: 40px;
+  }
+  .items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .items > li {
+    margin-bottom: 44px;
+    scroll-margin-top: 24px;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+  }
+  .head h2 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .head em {
+    flex: none;
+  }
+  .kind {
+    margin: 2px 0 8px;
+    font-size: 16px;
+  }
+  .pts {
+    margin: 0 0 8px;
+    padding-left: 20px;
+  }
+  .pts li {
+    margin: 3px 0;
+  }
+  .result,
+  .go {
+    margin: 0 0 6px;
+  }
+  .stack {
+    font-size: 13px;
+    margin: 0 0 6px;
+  }
+  .back {
+    margin-top: 40px;
+  }
+  @media (max-width: 600px) {
+    .head {
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+</style>

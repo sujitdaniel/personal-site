@@ -25,13 +25,13 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
         {
           projects.map((p) => (
             <li>
-              <a href={p.link?.href ?? `/cv#${slug(p.title)}`}>{p.title}</a>
+              <a href={`/work#${slug(p.title)}`}>{p.title}</a>
               <em>{[p.badge, p.dates].filter(Boolean).join(', ')}</em>
             </li>
           ))
         }
       </ul>
-      <p class="more"><a href="/cv#projects">Details on my CV →</a></p>
+      <p class="more"><a href="/work">More on each project →</a></p>
     </section>
 
     <section id="experience" aria-labelledby="h-exp">
@@ -59,7 +59,7 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 
 <style>
   .home {
-    padding-top: 92px;
+    padding-top: 56px;
   }
   .intro {
     display: flow-root;
@@ -128,7 +128,7 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 
   @media (max-width: 600px) {
     .home {
-      padding-top: 48px;
+      padding-top: 32px;
     }
     .photo {
       width: 84px;

@@ -24,7 +24,6 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
           projects.map((p) => (
             <li>
               <a href={`/work#${slug(p.title)}`}>{p.title}</a>
-              <em>{[p.badge, p.dates].filter(Boolean).join(', ')}</em>
             </li>
           ))
         }

@@ -89,7 +89,6 @@ export const projects: Project[] = [
       'Compiler passes that remove unused queues and parallelize affine loops only when it is safe.',
     ],
     stack: ['C++17', 'MLIR', 'TableGen', 'CMake'],
-    link: { label: 'Code', href: 'https://github.com/sujitdaniel/mlir-netopt' },
   },
   {
     title: 'Stock direction and volatility targeting',
@@ -115,7 +114,6 @@ export const projects: Project[] = [
       'Map, analytics, a daily digest, drafted escalation emails and one-page PDF reports; works offline from a Core Data cache.',
     ],
     stack: ['Swift', 'SwiftUI', 'Core Data', 'MapKit', 'PDFKit'],
-    link: { label: 'Code', href: 'https://github.com/sujitdaniel/NYC-311-Escalation-iOS-App' },
   },
   {
     title: 'Machine learning from scratch',

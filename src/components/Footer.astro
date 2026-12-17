@@ -4,38 +4,124 @@ import { person } from '../data/site';
 
 const year = new Date().getFullYear();
 
-// Hand-drawn looking strokes for the background, generated once at build time.
-// A fixed seed keeps the pattern the same on every build.
-let seed = 7;
+// A hand-drawn desert scene for the bottom of every page: layered ridges like the
+// Santa Catalinas over Tucson, a few saguaros and a low sun. It is generated once at
+// build time from a fixed seed, so it looks the same on every build.
+let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const W = 1200;
-const H = 260;
-const strokes: string[] = [];
-for (let i = 0; i < 70; i++) {
-  const y = 40 + rnd() * (H - 40);
-  const x = rnd() * W - 100;
-  const len = 60 + rnd() * 320;
-  const segs = 3 + Math.floor(rnd() * 3);
-  let d = `M${x.toFixed(0)} ${y.toFixed(0)}`;
-  let cx = x;
-  let cy = y;
-  for (let s = 0; s < segs; s++) {
-    const nx = cx + len / segs;
-    const ny = cy + (rnd() - 0.5) * 10;
-    d += ` Q${((cx + nx) / 2).toFixed(0)} ${(cy + (rnd() - 0.5) * 12).toFixed(0)} ${nx.toFixed(0)} ${ny.toFixed(0)}`;
-    cx = nx;
-    cy = ny;
+const W = 1400;
+const H = 360;
+const f = (n: number) => n.toFixed(1);
+
+type Peak = [x: number, h: number, w: number];
+// Each ridge: base line, peaks, roughness.
+const ridges: { base: number; peaks: Peak[]; rough: number; op: number }[] = [
+  { base: 250, rough: 3, op: 0.5, peaks: [[120, 120, 150], [330, 165, 120], [470, 135, 90], [640, 190, 160], [820, 150, 110], [1000, 175, 140], [1230, 125, 150]] },
+  { base: 285, rough: 4, op: 0.7, peaks: [[40, 70, 120], [260, 105, 130], [520, 80, 150], [760, 120, 120], [960, 85, 140], [1180, 110, 120], [1380, 75, 100]] },
+  { base: 320, rough: 3, op: 0.9, peaks: [[160, 38, 160], [430, 26, 140], [700, 44, 180], [1010, 30, 150], [1290, 40, 160]] },
+];
+
+function ridgeLine(r: (typeof ridges)[number]) {
+  const pts: [number, number][] = [];
+  let walk = 0;
+  for (let x = -20; x <= W + 20; x += 10) {
+    let h = 0;
+    for (const [px, ph, pw] of r.peaks) h += ph * Math.exp(-(((x - px) / pw) ** 2));
+    walk = walk * 0.75 + (rnd() - 0.5) * r.rough * 2;
+    pts.push([x, r.base - h + walk]);
   }
-  strokes.push(d);
+  return pts;
 }
+
+const toPath = (pts: [number, number][], dx = 0, dy = 0) =>
+  'M' + pts.map(([x, y]) => `${f(x + dx)} ${f(y + dy)}`).join(' L');
+
+const layers = ridges.map((r) => {
+  const pts = ridgeLine(r);
+  const line = toPath(pts);
+  // A second, slightly shifted pass makes the line look sketched by hand.
+  const line2 = toPath(pts.filter(() => rnd() > 0.08), rnd() * 2 - 1, 1.2 + rnd());
+  const fill = line + ` L${W + 20} ${H} L-20 ${H} Z`;
+  // Hatching on the slopes, following the ridge downhill.
+  const hatch: string[] = [];
+  for (let i = 2; i < pts.length - 2; i++) {
+    if (rnd() > 0.32) continue;
+    const [x, y] = pts[i];
+    const slope = pts[i + 1][1] - pts[i - 1][1];
+    const dir = slope >= 0 ? 1 : -1;
+    const len = 8 + rnd() * 22;
+    const y0 = y + 4 + rnd() * 10;
+    hatch.push(`M${f(x)} ${f(y0)} l${f(dir * len * 0.55)} ${f(len)}`);
+  }
+  return { fill, line, line2, hatch: hatch.join(' '), op: r.op };
+});
+
+// Saguaros standing on the nearest ridge.
+const near = ridgeLine(ridges[2]);
+const groundAt = (x: number) => near[Math.max(0, Math.min(near.length - 1, Math.round((x + 20) / 10)))][1];
+const cacti = [90, 300, 470, 920, 1120, 1340].map((x, i) => {
+  const h = 46 + rnd() * 40;
+  const y = groundAt(x) + 2;
+  const top = y - h;
+  const wob = () => f((rnd() - 0.5) * 1.6);
+  let d = `M${f(x)} ${f(y)} q${wob()} ${f(-h / 2)} 0 ${f(-h + 4)} a4 4 0 0 1 8 0 q${wob()} ${f(h / 2)} 0 ${f(h - 4)}`;
+  // Left arm
+  if (i % 3 !== 1) {
+    const ay = y - h * (0.35 + rnd() * 0.2);
+    const ah = 12 + rnd() * 14;
+    d += ` M${f(x)} ${f(ay)} h-9 q-4 0 -4 -4 v${f(-ah)} a3.5 3.5 0 0 1 7 0 v${f(ah - 6)} h6`;
+  }
+  // Right arm
+  if (i % 2 === 0 || i === 3) {
+    const ay = y - h * (0.45 + rnd() * 0.2);
+    const ah = 10 + rnd() * 16;
+    d += ` M${f(x + 8)} ${f(ay)} h9 q4 0 4 -4 v${f(-ah)} a3.5 3.5 0 0 0 -7 0 v${f(ah - 6)} h-6`;
+  }
+  return { d, top };
+});
+
+// Low sun behind the far ridge, drawn twice for a sketchy edge.
+const sun = { cx: 1185, cy: 78, r: 30 };
+// A few birds.
+const birds = [
+  [250, 40, 1],
+  [282, 28, 0.8],
+  [310, 46, 0.7],
+].map(([x, y, s]) => `M${x} ${y} q${6 * s} ${-6 * s} ${12 * s} 0 q${6 * s} ${-6 * s} ${12 * s} 0`);
 const gh = person.links.find((l) => l.label === 'GitHub')!.href;
 const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 ---
 
 <footer class="foot">
-  <svg class="texture" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-    {strokes.map((d, i) => <path d={d} stroke-width={i % 4 === 0 ? 2.2 : 1.3} />)}
-  </svg>
+  <div class="art" aria-hidden="true">
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
+      <g class="sun">
+        <circle cx={sun.cx} cy={sun.cy} r={sun.r} />
+        <circle cx={sun.cx + 1.5} cy={sun.cy - 1} r={sun.r - 1.2} stroke-width="0.7" />
+      </g>
+      <path class="birds" d={birds.join(' ')} />
+      {
+        layers.map((l) => (
+          <g style={`--op:${l.op}`}>
+            <path class="fill" d={l.fill} />
+            <path class="hatch" d={l.hatch} />
+            <path class="ln" d={l.line} />
+            <path class="ln thin" d={l.line2} />
+          </g>
+        ))
+      }
+      <g class="cacti">
+        {cacti.map((c) => <path class="fill" d={c.d} />)}
+      </g>
+    </svg>
+  </div>
+  {
+    Astro.slots.has('default') && (
+      <div class="slot">
+        <slot />
+      </div>
+    )
+  }
   <div class="inner">
     <ul class="icons">
       <li>
@@ -66,21 +152,66 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
 <style>
   .foot {
     position: relative;
-    margin-top: 96px;
+    margin-top: 72px;
     color: var(--muted);
+    padding: 0 0 36px;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     overflow: hidden;
-    padding: 64px 0 44px;
   }
-  .texture {
+  .slot {
+    position: relative;
+    z-index: 1;
+    max-width: calc(var(--col) + 48px);
+    width: 100%;
+    margin: 0 auto 280px;
+    padding: 0 24px;
+  }
+  .art {
     position: absolute;
-    inset: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 360px;
+    pointer-events: none;
+  }
+  .art svg {
     width: 100%;
     height: 100%;
+    display: block;
     fill: none;
-    stroke: currentColor;
+    stroke: #fff;
     stroke-linecap: round;
-    opacity: 0.18;
-    pointer-events: none;
+    stroke-linejoin: round;
+  }
+  .art .fill {
+    fill: var(--bg);
+  }
+  .art g[style] {
+    stroke-opacity: calc(var(--op) * 0.42);
+  }
+  .art .ln {
+    stroke-width: 1.3;
+  }
+  .art .ln.thin {
+    stroke-width: 0.7;
+  }
+  .art .hatch {
+    stroke-width: 0.8;
+  }
+  .art .cacti {
+    stroke-opacity: 0.45;
+    stroke-width: 1.3;
+  }
+  .art .sun {
+    stroke-opacity: 0.35;
+    stroke-width: 1.1;
+  }
+  .art .birds {
+    stroke-opacity: 0.3;
+    stroke-width: 1;
   }
   .inner {
     position: relative;

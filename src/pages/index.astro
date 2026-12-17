@@ -53,9 +53,8 @@ const li = person.links.find((l) => l.label === 'LinkedIn')!.href;
     <p class="links">
       <Email label="Email" /><span aria-hidden="true">·</span><a href={li} rel="me">LinkedIn</a><span aria-hidden="true">·</span><a href={gh} rel="me">GitHub</a><span aria-hidden="true">·</span><a href="/cv">CV</a>
     </p>
-
-    <Terminal />
   </div>
+  <Terminal slot="foot" />
 </Base>
 
 <style>

@@ -70,7 +70,7 @@ const canonical = new URL(path, Astro.site);
       <slot />
     </main>
 
-    <Footer />
+    {Astro.slots.has('foot') ? <Footer><slot name="foot" /></Footer> : <Footer />}
 
     <style>
       .bar {

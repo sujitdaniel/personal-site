@@ -13,6 +13,8 @@
   --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --art: #fff;
   --col: 712px;
+  /* Height of the mountain sketch under the content. */
+  --art-h: clamp(110px, min(12vw, 22vh), 230px);
   color-scheme: dark;
 }
 
@@ -41,6 +43,9 @@ html {
 
 body {
   margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--ink);
   font: 400 18px/1.55 var(--sans);
@@ -64,6 +69,16 @@ h3 {
 
 p {
   margin: 0 0 1em;
+}
+
+main {
+  flex: 1 0 auto;
+  padding-bottom: 32px;
+}
+@media (min-width: 601px) and (max-height: 1080px) {
+  main:has(.home) {
+    padding-bottom: 8px;
+  }
 }
 
 /* Links: underlined at rest, the underline goes away on hover (Rezaei). */

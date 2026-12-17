@@ -1,208 +1,313 @@
 ---
-// A hand-drawn desert scene fixed to the bottom of the window on every page: layered ridges like the
-// Santa Catalinas over Tucson, a few saguaros and a low sun. It is generated once at
-// build time from a fixed seed, so it looks the same on every build.
-let seed = 11;
+// An original pencil sketch of the Tucson skyline (the Santa Catalinas, foothills, saguaros and a
+// low sun), fixed to the bottom of the window on every page.
+//
+// How it is drawn: the scene is hundreds of short strokes, like a person sketching. Each stroke is
+// drawn four times on top of itself, from thick and short to thin and full length, so it starts
+// heavy and trails off like a pencil. Strokes animate in one after another on first load.
+// Everything is generated at build time from a fixed seed, so it looks the same on every build.
+
+let seed = 20261217;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const W = 1400;
-const H = 360;
-const f = (n: number) => n.toFixed(1);
-const X = 1420; // extra drawing on each side of the viewBox
+const W = 2200; // wide and low, so it fills wide windows without cropping the peaks
+const OX = 300; // the 1600-wide drawing below is centred, and repeated at the sides
+const H = 250;
+const r1 = (n: number) => Math.round(n * 10) / 10;
 
+type Stroke = { d: string; cls: 'a' | 'b' | 'c'; delay: number; len: number };
+const strokes: Stroke[] = [];
+const masks: string[] = [];
+const add = (pts: [number, number][], cls: Stroke['cls'], delay: number) => {
+  if (pts.length < 2) return;
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const d = 'M' + pts.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L');
+  strokes.push({ d, cls, delay, len });
+};
+const addPath = (d: string, cls: Stroke['cls'], delay: number, len: number) => strokes.push({ d, cls, delay, len });
+
+// ---- Ridges, back to front. Heights are gaussians plus a rough random walk. ----
+const STEP = 6;
+const N = Math.ceil((W + 40) / STEP) + 1;
+const X = (i: number) => -20 + i * STEP;
 type Peak = [x: number, h: number, w: number];
-// Each ridge: base line, peaks, roughness.
-const ridges: { base: number; peaks: Peak[]; rough: number; op: number }[] = [
-  { base: 250, rough: 3, op: 0.5, peaks: [[120, 120, 150], [330, 165, 120], [470, 135, 90], [640, 190, 160], [820, 150, 110], [1000, 175, 140], [1230, 125, 150]] },
-  { base: 285, rough: 4, op: 0.7, peaks: [[40, 70, 120], [260, 105, 130], [520, 80, 150], [760, 120, 120], [960, 85, 140], [1180, 110, 120], [1380, 75, 100]] },
-  { base: 320, rough: 3, op: 0.9, peaks: [[160, 38, 160], [430, 26, 140], [700, 44, 180], [1010, 30, 150], [1290, 40, 160]] },
+const ridgeDefs: { base: number; rough: number; crag: number; peaks: Peak[] }[] = [
+  // Santa Catalinas: tall and craggy.
+  { base: 150, rough: 2, crag: 5, peaks: [[90, 50, 120], [300, 74, 110], [420, 92, 70], [520, 80, 90], [700, 108, 120], [860, 86, 80], [1010, 98, 110], [1180, 72, 90], [1380, 58, 130], [1560, 74, 90]] },
+  // Foothills.
+  { base: 192, rough: 1.5, crag: 2, peaks: [[60, 30, 110], [250, 44, 120], [480, 34, 100], [640, 24, 90], [820, 46, 110], [1080, 33, 130], [1300, 42, 100], [1500, 29, 110]] },
+  // Low near hills.
+  { base: 220, rough: 1, crag: 1, peaks: [[140, 15, 140], [430, 10, 120], [760, 17, 150], [1060, 11, 120], [1400, 16, 150]] },
+  // Desert floor.
+  { base: 236, rough: 0.7, crag: 0.5, peaks: [] },
 ];
-
-function ridgeLine(r: (typeof ridges)[number]) {
-  const pts: [number, number][] = [];
+const ridges = ridgeDefs.map((r) => {
+  const ys: number[] = [];
   let walk = 0;
-  // The scene is drawn three times wide (tiled left and right), so it fills any screen width.
-  for (let x = -X; x <= W + X; x += 10) {
+  for (let i = 0; i < N; i++) {
+    const x = X(i);
     let h = 0;
-    for (const shift of [-W, 0, W])
+    for (const shift of [OX - 1600, OX, OX + 1600])
       for (const [px, ph, pw] of r.peaks) h += ph * Math.exp(-(((x - px - shift) / pw) ** 2));
-    walk = walk * 0.75 + (rnd() - 0.5) * r.rough * 2;
-    pts.push([x, r.base - h + walk]);
+    walk = walk * 0.82 + (rnd() - 0.5) * r.rough * 2;
+    const crag = rnd() < 0.06 ? (rnd() - 0.6) * r.crag : 0;
+    ys.push(r.base - h + walk + crag);
   }
-  return pts;
+  return ys;
+});
+const idx = (x: number) => Math.max(0, Math.min(N - 1, Math.round((x + 20) / STEP)));
+// Lowest y (highest on screen) of anything in front of layer `depth` at x.
+const frontTop = (depth: number, x: number) => {
+  let m = Infinity;
+  for (let j = depth + 1; j < ridges.length; j++) m = Math.min(m, ridges[j][idx(x)]);
+  return m;
+};
+const visible = (depth: number, x: number, y: number) => y < frontTop(depth, x) - 2;
+
+// Contours: broken into short strokes with small overlaps and gaps, like restroking a line.
+ridges.forEach((ys, depth) => {
+  const cls = depth === 0 ? 'b' : 'a';
+  let i = 0;
+  while (i < N - 1) {
+    if (!visible(depth, X(i), ys[i])) {
+      i++;
+      continue;
+    }
+    const want = Math.round((50 + rnd() * 130) / STEP);
+    const jitter = (rnd() - 0.5) * 1.2;
+    const pts: [number, number][] = [];
+    let j = i;
+    while (j < N && j < i + want && visible(depth, X(j), ys[j])) {
+      pts.push([X(j), ys[j] + jitter]);
+      j++;
+    }
+    add(pts, cls, depth * 0.55 + (X(i) / W) * 2.3 + rnd() * 0.15);
+    i = Math.max(i + 1, j - (rnd() < 0.5 ? 1 : 0) + (rnd() < 0.25 ? 1 : 0));
+  }
+});
+
+// Hatching down the slopes. The sun is on the right, so left-facing slopes get more.
+ridges.slice(0, 3).forEach((ys, depth) => {
+  for (let i = 2; i < N - 2; i++) {
+    const x = X(i);
+    const y = ys[i];
+    if (!visible(depth, x, y)) continue;
+    const slope = (ys[i + 2] - ys[i - 2]) / (4 * STEP);
+    const shade = slope < -0.05;
+    const p = (shade ? 0.45 : 0.12) * (depth === 0 ? 1 : depth === 1 ? 0.75 : 0.45);
+    if (rnd() > p) continue;
+    const down = slope < 0 ? -1 : 1; // downhill direction in x
+    let len = 7 + rnd() * (depth === 0 ? 22 : 13);
+    const sx = x + (rnd() - 0.5) * 3;
+    const sy = y + 2 + rnd() * 4;
+    for (let tries = 0; tries < 3; tries++) {
+      const ex = sx + down * len * (0.3 + rnd() * 0.35);
+      const ey = sy + len;
+      if (visible(depth, ex, ey) && visible(depth, sx, sy)) {
+        const cx = (sx + ex) / 2 + down * len * 0.12;
+        const cy = (sy + ey) / 2 - len * 0.08;
+        addPath(`M${r1(sx)} ${r1(sy)}Q${r1(cx)} ${r1(cy)} ${r1(ex)} ${r1(ey)}`, 'c', depth * 0.55 + (x / W) * 2.3 + 0.9 + rnd() * 0.3, len);
+        break;
+      }
+      len *= 0.55;
+      if (len < 5) break;
+    }
+  }
+});
+
+// Spurs: a few longer lines running down from the high points of the far ridges.
+[0, 1].forEach((depth) => {
+  const ys = ridges[depth];
+  for (let i = 3; i < N - 3; i++) {
+    const isPeak = ys[i] < ys[i - 3] && ys[i] < ys[i + 3] && ys[i] < (depth === 0 ? 95 : 160);
+    if (!isPeak || rnd() > 0.45) continue;
+    const dir = rnd() < 0.5 ? -1 : 1;
+    const pts: [number, number][] = [];
+    let x = X(i);
+    let y = ys[i] + 3;
+    const n = 4 + Math.floor(rnd() * 4);
+    for (let k = 0; k < n; k++) {
+      if (!visible(depth, x, y)) break;
+      pts.push([x, y]);
+      x += dir * (5 + rnd() * 6);
+      y += 4 + rnd() * 5;
+    }
+    add(pts, 'b', depth * 0.55 + (X(i) / W) * 2.3 + 0.7);
+    i += 6;
+  }
+});
+
+// ---- Low sun, partly behind the Catalinas. ----
+const sun = { x: 1265 + OX, y: 66, r: 21 };
+for (let pass = 0; pass < 2; pass++) {
+  let run: [number, number][] = [];
+  const rr = sun.r + pass * 1.6;
+  const start = rnd() * Math.PI;
+  for (let a = 0; a <= Math.PI * 2 + 0.3; a += 0.12) {
+    const x = sun.x + Math.cos(start + a) * rr + pass;
+    const y = sun.y + Math.sin(start + a) * rr - pass;
+    if (y < ridges[0][idx(x)] - 2 && y < frontTop(0, x) - 2) run.push([x, y]);
+    else {
+      add(run, 'b', 0.3 + pass * 0.5);
+      run = [];
+    }
+  }
+  add(run, 'b', 0.3 + pass * 0.5);
 }
 
-const toPath = (pts: [number, number][], dx = 0, dy = 0) =>
-  'M' + pts.map(([x, y]) => `${f(x + dx)} ${f(y + dy)}`).join(' L');
+// ---- Birds. ----
+[[372 + OX, 46, 0.8], [394 + OX, 37, 0.65], [413 + OX, 50, 0.55]].forEach(([x, y, s], k) =>
+  addPath(`M${x} ${y}Q${r1(x + 5 * s)} ${r1(y - 6 * s)} ${r1(x + 10 * s)} ${y}Q${r1(x + 15 * s)} ${r1(y - 6 * s)} ${r1(x + 20 * s)} ${y}`, 'b', 3.3 + k * 0.12, 26),
+);
 
-const layers = ridges.map((r) => {
-  const pts = ridgeLine(r);
-  const line = toPath(pts);
-  // A second, slightly shifted pass makes the line look sketched by hand.
-  const line2 = toPath(pts.filter(() => rnd() > 0.08), rnd() * 2 - 1, 1.2 + rnd());
-  const fill = line + ` L${W + X} ${H} L${-X} ${H} Z`;
-  // Hatching on the slopes, following the ridge downhill.
-  const hatch: string[] = [];
-  for (let i = 2; i < pts.length - 2; i++) {
-    if (rnd() > 0.32) continue;
-    const [x, y] = pts[i];
-    const slope = pts[i + 1][1] - pts[i - 1][1];
-    const dir = slope >= 0 ? 1 : -1;
-    const len = 8 + rnd() * 22;
-    const y0 = y + 4 + rnd() * 10;
-    hatch.push(`M${f(x)} ${f(y0)} l${f(dir * len * 0.55)} ${f(len)}`);
-  }
-  return { fill, line, line2, hatch: hatch.join(' '), op: r.op };
+// ---- Saguaros, standing on the desert floor. They hide the lines behind them. ----
+const floor = ridges[3];
+[60, 180, 70 + OX, 285 + OX, 515 + OX, 905 + OX, 1110 + OX, 1335 + OX, 1545 + OX, 2120].forEach((x, k) => {
+  const g = floor[idx(x)] + 1;
+  const h = 30 + rnd() * 26;
+  const t = g - h;
+  const w = 6.5;
+  const T = 5; // arm thickness
+  const wob = () => r1((rnd() - 0.5) * 1.4);
+  const dl = 2.5 + k * 0.16;
+  let fill = `M${x} ${g}L${x} ${r1(t + 3.5)}Q${x} ${r1(t)} ${x + w / 2} ${r1(t)}Q${x + w} ${r1(t)} ${x + w} ${r1(t + 3.5)}L${x + w} ${g}Z`;
+  addPath(`M${x} ${r1(g)}Q${r1(x + +wob())} ${r1((g + t) / 2)} ${x} ${r1(t + 3.5)}Q${x} ${r1(t)} ${x + w / 2} ${r1(t)}Q${x + w} ${r1(t)} ${x + w} ${r1(t + 3.5)}Q${r1(x + w + +wob())} ${r1((g + t) / 2)} ${x + w} ${r1(g)}`, 'a', dl, h * 2 + 14);
+  addPath(`M${x + 3.2} ${r1(t + 5)}L${r1(x + 3.2 + +wob())} ${r1(g - 2)}`, 'c', dl + 0.25, h);
+  const arm = (side: -1 | 1) => {
+    const ay = g - h * (0.34 + rnd() * 0.2);
+    const aw = 8 + rnd() * 5;
+    const ah = 8 + rnd() * 12;
+    const ex = side < 0 ? x : x + w; // trunk edge
+    const ox = ex + side * aw; // outer edge of the arm
+    const ix = ox - side * T; // inner edge
+    const d = `M${ex} ${r1(ay)}L${r1(ox - side * 4)} ${r1(ay)}Q${r1(ox)} ${r1(ay)} ${r1(ox)} ${r1(ay - 4)}L${r1(ox)} ${r1(ay - ah)}Q${r1(ox)} ${r1(ay - ah - 2.5)} ${r1((ox + ix) / 2)} ${r1(ay - ah - 2.5)}Q${r1(ix)} ${r1(ay - ah - 2.5)} ${r1(ix)} ${r1(ay - ah)}L${r1(ix)} ${r1(ay - T - 1.5)}Q${r1(ix)} ${r1(ay - T)} ${r1(ix - side * 1.5)} ${r1(ay - T)}L${ex} ${r1(ay - T)}`;
+    addPath(d, 'a', dl + 0.35, ah * 2 + aw * 2);
+    fill += d.replace(/^M/, 'M') + 'Z';
+  };
+  if (k % 3 !== 1) arm(-1);
+  if (k % 2 === 0 || k === 3) arm(1);
+  masks.push(fill);
 });
 
-// Saguaros standing on the nearest ridge.
-const near = ridgeLine(ridges[2]);
-const groundAt = (x: number) => near[Math.max(0, Math.min(near.length - 1, Math.round((x + X) / 10)))][1];
-const cacti = [90, 300, 470, 920, 1120, 1340, -560, -260, -980, 1640, 1900, 2250].map((x, i) => {
-  const h = 46 + rnd() * 40;
-  const y = groundAt(x) + 2;
-  const top = y - h;
-  const wob = () => f((rnd() - 0.5) * 1.6);
-  let d = `M${f(x)} ${f(y)} q${wob()} ${f(-h / 2)} 0 ${f(-h + 4)} a4 4 0 0 1 8 0 q${wob()} ${f(h / 2)} 0 ${f(h - 4)}`;
-  // Left arm
-  if (i % 3 !== 1) {
-    const ay = y - h * (0.35 + rnd() * 0.2);
-    const ah = 12 + rnd() * 14;
-    d += ` M${f(x)} ${f(ay)} h-9 q-4 0 -4 -4 v${f(-ah)} a3.5 3.5 0 0 1 7 0 v${f(ah - 6)} h6`;
+// ---- Creosote bushes and specks on the desert floor. ----
+for (let k = 0; k < 16; k++) {
+  const x = 30 + rnd() * (W - 60);
+  const g = floor[idx(x)];
+  const n = 3 + Math.floor(rnd() * 3);
+  for (let s = 0; s < n; s++) {
+    const a = -Math.PI / 2 + (s - (n - 1) / 2) * 0.45 + (rnd() - 0.5) * 0.2;
+    const l = 4 + rnd() * 5;
+    addPath(`M${r1(x)} ${r1(g - 1)}L${r1(x + Math.cos(a) * l)} ${r1(g - 1 + Math.sin(a) * l)}`, 'c', 2.9 + (x / W) * 0.6, l);
   }
-  // Right arm
-  if (i % 2 === 0 || i === 3) {
-    const ay = y - h * (0.45 + rnd() * 0.2);
-    const ah = 10 + rnd() * 16;
-    d += ` M${f(x + 8)} ${f(ay)} h9 q4 0 4 -4 v${f(-ah)} a3.5 3.5 0 0 0 -7 0 v${f(ah - 6)} h-6`;
-  }
-  return { d, top };
-});
+}
+for (let k = 0; k < 46; k++) {
+  const x = rnd() * W;
+  const y = floor[idx(x)] + 4 + rnd() * 7;
+  const l = 5 + rnd() * 16;
+  addPath(`M${r1(x)} ${r1(y)}L${r1(x + l)} ${r1(y + (rnd() - 0.5) * 1.5)}`, 'c', 2.2 + (x / W) * 1.4, l);
+}
 
-// Low sun behind the far ridge, drawn twice for a sketchy edge.
-const sun = { cx: 1185, cy: 78, r: 30 };
-// A few birds.
-const birds = [
-  [250, 40, 1],
-  [282, 28, 0.8],
-  [310, 46, 0.7],
-].map(([x, y, s]) => `M${x} ${y} q${6 * s} ${-6 * s} ${12 * s} 0 q${6 * s} ${-6 * s} ${12 * s} 0`);
+// Each stroke's own weight, ink and drawing speed, so no two look alike.
+const groups = strokes.map((s, i) => ({
+  i,
+  cls: s.cls,
+  style: `--d:${r1(s.delay * 10) / 10}s;--t:${Math.max(0.08, Math.min(0.7, s.len / 520)).toFixed(2)}s;--w:${(0.78 + rnd() * 0.32).toFixed(2)};--o:${(0.78 + rnd() * 0.3).toFixed(2)}`,
+}));
 ---
 
-  <div class="art" aria-hidden="true" transition:persist="mountains">
-    <svg viewBox={`0 0 ${W} ${H}`}>
-      <g class="sun">
-        <circle cx={sun.cx} cy={sun.cy} r={sun.r} pathLength="1" />
-        <circle cx={sun.cx + 1.5} cy={sun.cy - 1} r={sun.r - 1.2} stroke-width="0.7" pathLength="1" />
-      </g>
-      <path class="birds" d={birds.join(' ')} pathLength="1" />
-      {
-        layers.map((l, i) => (
-          <g class="layer" style={`--op:${l.op}; --i:${i}`}>
-            <path class="fill" d={l.fill} />
-            <path class="hatch" d={l.hatch} pathLength="1" />
-            <path class="ln" d={l.line} pathLength="1" />
-            <path class="ln thin" d={l.line2} pathLength="1" />
-          </g>
-        ))
-      }
-      <g class="cacti">
-        {cacti.map((c) => <path class="fill" d={c.d} pathLength="1" />)}
-      </g>
-    </svg>
-  </div>
+<div class="art" aria-hidden="true" transition:persist="mountains">
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
+    <defs>
+      {strokes.map((s, i) => <path id={`m${i}`} pathLength="1" vector-effect="non-scaling-stroke" d={s.d} />)}
+    </defs>
+    <path class="mask" d={masks.join('')} />
+    {
+      groups.map((g) => (
+        <g class={g.cls} style={g.style}>
+          <use href={`#m${g.i}`} class="l1" />
+          <use href={`#m${g.i}`} class="l2" />
+          <use href={`#m${g.i}`} class="l3" />
+          <use href={`#m${g.i}`} class="l4" />
+        </g>
+      ))
+    }
+  </svg>
+</div>
 
 <style>
+  /* Sits in the page flow under the content, so it never runs behind text.
+     Its height (--art-h) is set in global.css so the home page can leave room for it. */
   .art {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: min(280px, 34vh);
-    z-index: -1;
+    position: relative;
+    height: var(--art-h);
     pointer-events: none;
-    overflow: hidden;
+    user-select: none;
+    color: var(--art);
+    /* Overall speed, and a pixel unit that grows a little with the window. */
+    --pace: 1.2;
+    --px: clamp(0.5px, 0.07vw, 0.95px);
+    filter: blur(0.2px);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
   }
-  /* Fixed height, natural width, centred; the tiled sides spill past the viewBox to fill wide screens. */
   .art svg {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
+    width: 100%;
     height: 100%;
-    width: auto;
-    aspect-ratio: 1400 / 360;
-    transform: translateX(-50%);
-    overflow: visible;
     display: block;
-    fill: none;
-    stroke: var(--art);
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
-  .art .fill {
+  .mask {
     fill: var(--bg);
   }
-  .layer {
-    stroke-opacity: calc(var(--op) * 0.26);
+  /* Ridgelines and cacti are heaviest, far ridge and sun lighter, hatching lightest. */
+  .a {
+    --weight: 2.8;
+    --ink: 0.66;
   }
-  .art .ln {
-    stroke-width: 1.3;
+  .b {
+    --weight: 2.2;
+    --ink: 0.55;
   }
-  .art .ln.thin {
-    stroke-width: 0.7;
+  .c {
+    --weight: 1.7;
+    --ink: 0.45;
   }
-  .art .hatch {
-    stroke-width: 0.8;
+  /* Four passes per stroke: thick and short to thin and full length, so lines taper. */
+  .l1 {
+    --k: 0.4;
+    --width: 0.75;
   }
-  .art .cacti {
-    stroke-opacity: 0.32;
-    stroke-width: 1.3;
+  .l2 {
+    --k: 0.62;
+    --width: 0.55;
   }
-  .art .sun {
-    stroke-opacity: 0.32;
-    stroke-width: 1.1;
+  .l3 {
+    --k: 0.82;
+    --width: 0.38;
   }
-  .art .birds {
-    stroke-opacity: 0.28;
-    stroke-width: 1;
+  .l4 {
+    --k: 1;
+    --width: 0.22;
   }
-
-  /* Draw the scene in, back to front, the first time the page loads. */
-  @media (prefers-reduced-motion: no-preference) {
-    .art path,
-    .art circle {
-      stroke-dasharray: 1;
-      stroke-dashoffset: 1;
-      animation: draw 2.4s ease-out forwards;
-    }
-    .art .layer path {
-      animation-delay: calc(var(--i) * 0.45s);
-    }
-    .art .layer .hatch,
-    .art .layer .thin {
-      animation-delay: calc(var(--i) * 0.45s + 0.8s);
-    }
-    .art .cacti path {
-      animation-delay: 1.5s;
-      animation-duration: 1.6s;
-    }
-    .art .sun circle {
-      animation-delay: 0.3s;
-      animation-duration: 2s;
-    }
-    .art .birds {
-      animation-delay: 2s;
-      animation-duration: 1.2s;
-    }
+  use {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: calc(var(--weight) * var(--w) * var(--width) * var(--px));
+    stroke-opacity: calc(var(--ink) * var(--o));
+    stroke-dasharray: var(--k) 2;
+    stroke-dashoffset: calc(var(--k) + 0.02);
+    animation: draw calc(var(--t) * var(--k) * var(--pace)) linear calc(var(--d) * var(--pace) + 0.35s) forwards;
   }
   @keyframes draw {
     to {
       stroke-dashoffset: 0;
     }
   }
-
-  @media (max-width: 600px) {
-    .art {
-      height: min(200px, 28vh);
+  @media (prefers-reduced-motion: reduce) {
+    use {
+      stroke-dashoffset: 0;
+      animation: none;
     }
   }
 </style>
